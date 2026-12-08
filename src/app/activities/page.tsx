@@ -42,6 +42,7 @@ export default function ActivitiesPage() {
   const [eventDate, setEventDate] = useState("");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showForm, setShowForm] = useState(false);
@@ -81,44 +82,83 @@ export default function ActivitiesPage() {
     done: activities.filter((item) => item.status === "done").length,
   };
 
-  async function addActivity(event: FormEvent) {
+  function resetForm() {
+    setTitle("");
+    setCategory("organisasi");
+    setOrganizer("");
+    setEventDate("");
+    setLocation("");
+    setNotes("");
+    setEditingId(null);
+    setShowForm(false);
+  }
+
+  function startEdit(activity: Activity) {
+    setEditingId(activity.id);
+    setTitle(activity.title);
+    setCategory(activity.category);
+    setOrganizer(activity.organizer ?? "");
+    setEventDate(activity.event_date ? new Date(activity.event_date).toISOString().slice(0, 16) : "");
+    setLocation(activity.location ?? "");
+    setNotes(activity.notes ?? "");
+    setShowForm(true);
+  }
+
+  async function saveActivity(event: FormEvent) {
     event.preventDefault();
     setMessage("");
     if (!title.trim()) return;
-    if (!userId) {
+    if (!userId && !editingId) {
       setMessage("Sesi login belum siap. Muat ulang halaman lalu coba lagi.");
       return;
     }
-    const { data, error } = await supabase
-      .from("activities")
-      .insert({
-        user_id: userId,
-        title: title.trim(),
-        category,
-        organizer: organizer.trim() || null,
-        event_date: eventDate ? new Date(eventDate).toISOString() : null,
-        location: location.trim() || null,
-        notes: notes.trim() || null,
-      })
-      .select()
-      .single();
-    if (error) {
-      setMessage(`Gagal menambahkan kegiatan: ${error.message}`);
-      return;
+    const payload = {
+      title: title.trim(),
+      category,
+      organizer: organizer.trim() || null,
+      event_date: eventDate ? new Date(eventDate).toISOString() : null,
+      location: location.trim() || null,
+      notes: notes.trim() || null,
+    };
+    if (editingId) {
+      const { data, error } = await supabase
+        .from("activities")
+        .update(payload)
+        .eq("id", editingId)
+        .select()
+        .single();
+      if (error) {
+        setMessage(`Gagal menyimpan perubahan: ${error.message}`);
+        return;
+      }
+      if (data) {
+        setActivities((items) =>
+          items
+            .map((item) => (item.id === editingId ? data : item))
+            .sort((a, b) =>
+              (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999"),
+            ),
+        );
+      }
+    } else {
+      const { data, error } = await supabase
+        .from("activities")
+        .insert({ user_id: userId, ...payload })
+        .select()
+        .single();
+      if (error) {
+        setMessage(`Gagal menambahkan kegiatan: ${error.message}`);
+        return;
+      }
+      if (data) {
+        setActivities((items) =>
+          [...items, data].sort((a, b) =>
+            (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999"),
+          ),
+        );
+      }
     }
-    if (data) {
-      setActivities((items) =>
-        [...items, data].sort((a, b) =>
-          (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999"),
-        ),
-      );
-      setTitle("");
-      setOrganizer("");
-      setEventDate("");
-      setLocation("");
-      setNotes("");
-      setShowForm(false);
-    }
+    resetForm();
   }
 
   async function updateStatus(activity: Activity, status: ActivityStatus) {
@@ -220,7 +260,7 @@ export default function ActivitiesPage() {
 
           {showForm && (
             <form
-              onSubmit={addActivity}
+              onSubmit={saveActivity}
               className="mb-5 grid gap-3 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm sm:grid-cols-2"
             >
               <input
@@ -266,12 +306,23 @@ export default function ActivitiesPage() {
                 placeholder="Catatan atau peran (opsional)"
                 className="rounded-xl border border-slate-200 px-3 py-2 sm:col-span-2"
               />
-              <button
-                type="submit"
-                className="rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white sm:col-span-2"
-              >
-                Simpan kegiatan
-              </button>
+              <div className="flex gap-2 sm:col-span-2">
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="rounded-xl bg-slate-100 px-3 py-2 font-semibold text-slate-600"
+                  >
+                    Batal
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white"
+                >
+                  {editingId ? "Simpan perubahan" : "Simpan kegiatan"}
+                </button>
+              </div>
             </form>
           )}
 
@@ -375,6 +426,13 @@ export default function ActivitiesPage() {
                     </option>
                   ))}
                 </select>
+                <button
+                  onClick={() => startEdit(activity)}
+                  aria-label={`Edit ${activity.title}`}
+                  className="text-slate-300 hover:text-indigo-600"
+                >
+                  ✎
+                </button>
                 <button
                   onClick={() => deleteActivity(activity)}
                   aria-label={`Hapus ${activity.title}`}

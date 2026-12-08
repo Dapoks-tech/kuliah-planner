@@ -64,12 +64,14 @@ Cek kualitas: `npm run lint` lalu `npm run build`.
 - Tugas: tambah, ubah status, hapus, filter status, badge deadline (H-x/Terlambat)
 - Mata kuliah: tambah & hapus (tugas terkait jadi "Umum")
 - Kegiatan kemahasiswaan: tambah, ubah status, hapus, filter status & kategori
+- Edit tugas & kegiatan (form dipakai ulang: tombol ✎ mengisi form untuk ubah)
+- Catatan & link pada tugas (link tampil sebagai "Buka link"); kegiatan sudah punya catatan & lokasi/link
 
 ## Rencana berikutnya (belum dibuat)
 1. Pengingat in-app: banner "H-1 / hari ini" untuk tugas & kegiatan.
 2. Ekspor `.ics` (impor ke Google Calendar/HP agar ada alarm asli).
 3. (Opsional, lebih rumit) Push notification via service worker + cron/edge function.
-4. (Opsional) Edit tugas/kegiatan, catatan/link, pencarian.
+4. (Opsional) Pencarian tugas/kegiatan.
 
 ## Troubleshooting yang pernah muncul
 - "permission denied for table": jalankan
