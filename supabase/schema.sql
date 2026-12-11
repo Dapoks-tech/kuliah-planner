@@ -76,7 +76,33 @@ create policy "activities_delete_own" on public.activities for delete using (aut
 
 create index if not exists activities_user_date_idx on public.activities (user_id, event_date);
 
+create table if not exists public.schedules (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  course_id uuid not null references public.courses(id) on delete cascade,
+  title text,
+  day_of_week smallint not null check (day_of_week between 1 and 7),
+  start_time time not null,
+  end_time time not null,
+  room text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.schedules enable row level security;
+
+drop policy if exists "schedules_select_own" on public.schedules;
+drop policy if exists "schedules_insert_own" on public.schedules;
+drop policy if exists "schedules_update_own" on public.schedules;
+drop policy if exists "schedules_delete_own" on public.schedules;
+create policy "schedules_select_own" on public.schedules for select using (auth.uid() = user_id);
+create policy "schedules_insert_own" on public.schedules for insert with check (auth.uid() = user_id);
+create policy "schedules_update_own" on public.schedules for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "schedules_delete_own" on public.schedules for delete using (auth.uid() = user_id);
+
+create index if not exists schedules_user_day_idx on public.schedules (user_id, day_of_week, start_time);
+
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.courses to authenticated;
 grant select, insert, update, delete on public.tasks to authenticated;
 grant select, insert, update, delete on public.activities to authenticated;
+grant select, insert, update, delete on public.schedules to authenticated;

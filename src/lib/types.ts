@@ -77,3 +77,27 @@ export const ACTIVITY_STATUS_LABEL: Record<ActivityStatus, string> = {
   ongoing: "Berjalan",
   done: "Selesai",
 };
+
+export interface Schedule {
+  id: string;
+  user_id: string;
+  course_id: string;
+  title: string | null;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  room: string | null;
+  created_at: string;
+}
+
+export const DAY_LABEL: Record<number, string> = {
+  1: "Senin",
+  2: "Selasa",
+  3: "Rabu",
+  4: "Kamis",
+  5: "Jumat",
+  6: "Sabtu",
+  7: "Minggu",
+};
+
+export const DAYS: number[] = [1, 2, 3, 4, 5, 6, 7];

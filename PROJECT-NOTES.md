@@ -27,6 +27,7 @@ src/app/login/page.tsx        Login / daftar / lupa sandi
 src/app/reset-password/page.tsx  Set sandi baru (dari tautan email)
 src/app/dashboard/page.tsx    Tugas + mata kuliah (nav)
 src/app/activities/page.tsx   Kegiatan kemahasiswaan (nav)
+src/app/schedule/page.tsx     Jadwal kuliah mingguan (Senin–Minggu)
 src/lib/supabase.ts           Supabase client + isSupabaseConfigured
 src/lib/types.ts              Tipe & label (Task, Course, Activity)
 src/lib/ics.ts                Ekspor .ics (tugas & kegiatan) tanpa dependency
@@ -41,10 +42,13 @@ Disimpan di `.env.local` (TIDAK di-commit; sudah di `.gitignore`):
 Nilai yang sama juga diisi di Vercel → Settings → Environment Variables.
 
 ## Database (Supabase)
-Tabel: `courses`, `tasks`, `activities`. Semua pakai RLS (`auth.uid() = user_id`).
+Tabel: `courses`, `tasks`, `activities`, `schedules`. Semua pakai RLS (`auth.uid() = user_id`).
 Pastikan GRANT untuk role `authenticated` sudah dijalankan (lihat bagian Troubleshooting).
 
 Relasi: `tasks.course_id -> courses.id` ON DELETE SET NULL (hapus mata kuliah membuat tugas jadi "Umum").
+`schedules.course_id -> courses.id` ON DELETE CASCADE (hapus mata kuliah ikut menghapus jadwalnya).
+
+Setelah menambah fitur jadwal, jalankan ulang `supabase/schema.sql` (aman diulang; memakai `create table if not exists`) atau blok `create table public.schedules ...` + policy + grant di SQL Editor, lalu `notify pgrst, 'reload schema';`.
 
 ## Menjalankan lokal
 ```powershell
@@ -68,6 +72,7 @@ Cek kualitas: `npm run lint` lalu `npm run build`.
 - Edit tugas & kegiatan (form dipakai ulang: tombol ✎ mengisi form untuk ubah)
 - Catatan & link pada tugas (link tampil sebagai "Buka link"); kegiatan sudah punya catatan & lokasi/link
 - Ekspor `.ics` untuk tugas (dashboard) & kegiatan (activities) — impor ke Google Calendar/HP, alarm H-1 otomatis (VALARM -P1D)
+- Jadwal kuliah mingguan di `/schedule`: tambah/edit/hapus sesi (matkul, hari, jam mulai–selesai, ruangan, label sesi), grid Senin–Minggu. 1 matkul bisa banyak sesi.
 
 ## Rencana berikutnya (belum dibuat)
 1. Pengingat in-app: banner "H-1 / hari ini" untuk tugas & kegiatan.
