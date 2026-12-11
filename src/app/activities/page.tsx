@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { daysUntil, matchesSearch, reminderLabel, toDateTimeInput } from "@/lib/datetime";
 import { activitiesToEvents, buildIcs, downloadIcs } from "@/lib/ics";
 import {
   Activity,
@@ -46,6 +47,7 @@ export default function ActivitiesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
@@ -72,9 +74,10 @@ export default function ActivitiesPage() {
       activities.filter(
         (item) =>
           (filterStatus === "all" || item.status === filterStatus) &&
-          (filterCategory === "all" || item.category === filterCategory),
+          (filterCategory === "all" || item.category === filterCategory) &&
+          matchesSearch(search, [item.title, item.organizer, item.location, item.notes, item.category]),
       ),
-    [activities, filterStatus, filterCategory],
+    [activities, filterStatus, filterCategory, search],
   );
 
   const stats = {
@@ -82,6 +85,8 @@ export default function ActivitiesPage() {
     upcoming: activities.filter((item) => item.status !== "done").length,
     done: activities.filter((item) => item.status === "done").length,
   };
+  const urgentActivities = activities.filter((item) => item.status !== "done" && reminderLabel(item.event_date));
+  const upcomingActivities = activities.filter((item) => item.status !== "done" && item.event_date && daysUntil(item.event_date) > 1).slice(0, 5);
 
   function resetForm() {
     setTitle("");
@@ -99,7 +104,7 @@ export default function ActivitiesPage() {
     setTitle(activity.title);
     setCategory(activity.category);
     setOrganizer(activity.organizer ?? "");
-    setEventDate(activity.event_date ? new Date(activity.event_date).toISOString().slice(0, 16) : "");
+    setEventDate(activity.event_date ? toDateTimeInput(activity.event_date) : "");
     setLocation(activity.location ?? "");
     setNotes(activity.notes ?? "");
     setShowForm(true);
@@ -254,12 +259,15 @@ export default function ActivitiesPage() {
             {message}
           </div>
         )}
+        {urgentActivities.length > 0 && <section aria-label="Pengingat kegiatan" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4"><h2 className="font-bold text-amber-900">Pengingat kegiatan</h2><ul className="mt-2 space-y-1 text-sm text-amber-800">{urgentActivities.map((activity) => <li key={activity.id}>{reminderLabel(activity.event_date)}: {activity.title}</li>)}</ul></section>}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Stat label="Total kegiatan" value={stats.total} color="text-indigo-600" />
           <Stat label="Aktif / Terjadwal" value={stats.upcoming} color="text-orange-500" />
           <Stat label="Selesai" value={stats.done} color="text-emerald-500" />
         </div>
+
+        <section className="mt-6 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"><h2 className="font-bold">Kegiatan mendatang</h2>{upcomingActivities.length ? <ul className="mt-3 grid gap-2 sm:grid-cols-2">{upcomingActivities.map((activity) => <li key={activity.id} className="flex justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-sm"><span className="truncate">{activity.title}</span><span className="shrink-0 text-slate-500">{formatEventDate(activity.event_date)}</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">Tidak ada kegiatan mendatang.</p>}</section>
 
         <section className="mt-8">
           <div className="mb-4 flex items-center justify-between gap-4">
@@ -348,6 +356,7 @@ export default function ActivitiesPage() {
             </form>
           )}
 
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari kegiatan, organisasi, lokasi, atau catatan..." aria-label="Cari kegiatan" className="mb-4 w-full rounded-xl border border-slate-200 bg-white px-4 py-3" />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-2 overflow-auto">
               {[

@@ -71,13 +71,17 @@ Cek kualitas: `npm run lint` lalu `npm run build`.
 - Kegiatan kemahasiswaan: tambah, ubah status, hapus, filter status & kategori
 - Edit tugas & kegiatan (form dipakai ulang: tombol ✎ mengisi form untuk ubah)
 - Catatan & link pada tugas (link tampil sebagai "Buka link"); kegiatan sudah punya catatan & lokasi/link
-- Ekspor `.ics` untuk tugas (dashboard) & kegiatan (activities) — impor ke Google Calendar/HP, alarm H-1 otomatis (VALARM -P1D)
-- Jadwal kuliah mingguan di `/schedule`: tambah/edit/hapus sesi (matkul, hari, jam mulai–selesai, ruangan, label sesi), grid Senin–Minggu. 1 matkul bisa banyak sesi.
+- ICS: ekspor tugas dari `/dashboard` ke `tugas-kuliah.ics` dan kegiatan dari `/activities` ke `kegiatan-kuliah.ics`; format iCalendar tanpa dependency, kompatibel dengan Google Calendar/HP, alarm H-1 otomatis (`VALARM -P1D`). `src/lib/ics.ts` menangani escape teks, line folding, relasi mata kuliah, lokasi, catatan, dan hanya mengekspor item yang belum selesai.
+- Jadwal kuliah mingguan di `/schedule`: tambah/edit/hapus sesi (matkul, hari, jam mulai–selesai, ruangan, label sesi), grid Senin–Minggu. 1 matkul bisa banyak sesi. Form tambah mendukung banyak baris sekaligus (`+ Tambah baris`, hapus per baris) dan menyimpan semua dalam satu `insert`; edit tetap satu baris. Otomatis berulang tiap minggu sesuai `day_of_week` (bukan event tanggal sekali jalan).
+- Pengingat in-app: banner "Deadline/kegiatan hari ini" & "besok" serta "Terlambat" di `/dashboard` dan `/activities`, hanya untuk item yang belum selesai.
+- Ringkasan dashboard: kartu statistik + daftar "Deadline mendatang"/"Kegiatan mendatang" (5 terdekat) di atas daftar.
+- Pencarian client-side di `/dashboard` dan `/activities` (judul, catatan, mata kuliah/organisasi, lokasi) via `matchesSearch` di `src/lib/datetime.ts`.
+- Kalender mini di `/dashboard`: navigasi bulan, sorotan hari ini, dan titik biru pada tanggal deadline tugas; memakai data tugas yang sudah dimuat tanpa tabel/query database baru.
 
 ## Rencana berikutnya (belum dibuat)
-1. Pengingat in-app: banner "H-1 / hari ini" untuk tugas & kegiatan.
-2. (Opsional, lebih rumit) Push notification via service worker + cron/edge function.
-3. (Opsional) Pencarian tugas/kegiatan.
+1. (Opsional, lebih rumit) Push notification via service worker + cron/edge function.
+2. (Opsional) Prioritas tugas (rendah/sedang/tinggi) + sorting.
+3. (Opsional) PWA / mode mobile, backup JSON.
 
 ## Troubleshooting yang pernah muncul
 - "permission denied for table": jalankan

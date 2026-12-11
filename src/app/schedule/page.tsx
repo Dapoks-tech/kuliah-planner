@@ -10,16 +10,29 @@ function shortTime(value: string) {
   return value.slice(0, 5);
 }
 
+type Row = {
+  courseId: string;
+  title: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  room: string;
+};
+
+const emptyRow = (): Row => ({
+  courseId: "",
+  title: "",
+  dayOfWeek: 1,
+  startTime: "",
+  endTime: "",
+  room: "",
+});
+
 export default function SchedulePage() {
   const [userId, setUserId] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
-  const [courseId, setCourseId] = useState("");
-  const [title, setTitle] = useState("");
-  const [dayOfWeek, setDayOfWeek] = useState(1);
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [room, setRoom] = useState("");
+  const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
@@ -64,50 +77,67 @@ export default function SchedulePage() {
   }, [schedules]);
 
   function resetForm() {
-    setCourseId("");
-    setTitle("");
-    setDayOfWeek(1);
-    setStartTime("");
-    setEndTime("");
-    setRoom("");
+    setRows([emptyRow()]);
     setEditingId(null);
     setShowForm(false);
   }
 
+  function updateRow(index: number, patch: Partial<Row>) {
+    setRows((items) =>
+      items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
+  }
+
+  function addRow() {
+    setRows((items) => [...items, emptyRow()]);
+  }
+
+  function removeRow(index: number) {
+    setRows((items) =>
+      items.length > 1 ? items.filter((_, i) => i !== index) : [emptyRow()],
+    );
+  }
+
   function startEdit(item: Schedule) {
     setEditingId(item.id);
-    setCourseId(item.course_id);
-    setTitle(item.title ?? "");
-    setDayOfWeek(item.day_of_week);
-    setStartTime(shortTime(item.start_time));
-    setEndTime(shortTime(item.end_time));
-    setRoom(item.room ?? "");
+    setRows([
+      {
+        courseId: item.course_id,
+        title: item.title ?? "",
+        dayOfWeek: item.day_of_week,
+        startTime: shortTime(item.start_time),
+        endTime: shortTime(item.end_time),
+        room: item.room ?? "",
+      },
+    ]);
     setShowForm(true);
   }
 
   async function saveSchedule(event: FormEvent) {
     event.preventDefault();
     setMessage("");
-    if (!courseId || !startTime || !endTime) {
-      setMessage("Lengkapi mata kuliah, jam mulai, dan jam selesai.");
+    if (rows.some((row) => !row.courseId || !row.startTime || !row.endTime)) {
+      setMessage(
+        "Lengkapi mata kuliah, jam mulai, dan jam selesai pada setiap baris.",
+      );
       return;
     }
     if (!userId && !editingId) {
       setMessage("Sesi login belum siap. Muat ulang halaman lalu coba lagi.");
       return;
     }
-    const payload = {
-      course_id: courseId,
-      title: title.trim() || null,
-      day_of_week: dayOfWeek,
-      start_time: startTime,
-      end_time: endTime,
-      room: room.trim() || null,
-    };
+    const payloads = rows.map((row) => ({
+      course_id: row.courseId,
+      title: row.title.trim() || null,
+      day_of_week: row.dayOfWeek,
+      start_time: row.startTime,
+      end_time: row.endTime,
+      room: row.room.trim() || null,
+    }));
     if (editingId) {
       const { data, error } = await supabase
         .from("schedules")
-        .update(payload)
+        .update(payloads[0])
         .eq("id", editingId)
         .select()
         .single();
@@ -122,14 +152,13 @@ export default function SchedulePage() {
     } else {
       const { data, error } = await supabase
         .from("schedules")
-        .insert({ user_id: userId, ...payload })
-        .select()
-        .single();
+        .insert(payloads.map((payload) => ({ user_id: userId, ...payload })))
+        .select();
       if (error) {
         setMessage(`Gagal menambahkan jadwal: ${error.message}`);
         return;
       }
-      if (data) setSchedules((items) => [...items, data]);
+      if (data) setSchedules((items) => [...items, ...data]);
     }
     resetForm();
   }
@@ -233,63 +262,102 @@ export default function SchedulePage() {
         {showForm && (
           <form
             onSubmit={saveSchedule}
-            className="mb-6 grid gap-3 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm sm:grid-cols-2"
+            className="mb-6 space-y-3 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm"
           >
-            <select
-              value={courseId}
-              onChange={(e) => setCourseId(e.target.value)}
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            >
-              <option value="">Pilih mata kuliah</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.name}
-                </option>
-              ))}
-            </select>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Label sesi (contoh: Teori / Praktikum) — opsional"
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            />
-            <select
-              value={dayOfWeek}
-              onChange={(e) => setDayOfWeek(Number(e.target.value))}
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            >
-              {DAYS.map((day) => (
-                <option key={day} value={day}>
-                  {DAY_LABEL[day]}
-                </option>
-              ))}
-            </select>
-            <input
-              value={room}
-              onChange={(e) => setRoom(e.target.value)}
-              placeholder="Ruangan / lokasi (opsional)"
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            />
-            <label className="flex items-center gap-2 text-sm text-slate-500">
-              Mulai
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-200 px-3 py-2"
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm text-slate-500">
-              Selesai
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-200 px-3 py-2"
-              />
-            </label>
-            <div className="flex gap-2 sm:col-span-2">
-              {editingId && (
+            {rows.map((row, index) => (
+              <div
+                key={index}
+                className="grid gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 sm:grid-cols-2"
+              >
+                <div className="flex items-center gap-2 sm:col-span-2">
+                  <span className="text-xs font-semibold text-slate-500">
+                    Baris {index + 1}
+                  </span>
+                  {!editingId && rows.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeRow(index)}
+                      aria-label={`Hapus baris ${index + 1}`}
+                      className="ml-auto text-xs font-semibold text-slate-400 hover:text-red-500"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+                <select
+                  value={row.courseId}
+                  onChange={(e) =>
+                    updateRow(index, { courseId: e.target.value })
+                  }
+                  className="rounded-xl border border-slate-200 px-3 py-2"
+                >
+                  <option value="">Pilih mata kuliah</option>
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={row.title}
+                  onChange={(e) => updateRow(index, { title: e.target.value })}
+                  placeholder="Label sesi (Teori / Praktikum) — opsional"
+                  className="rounded-xl border border-slate-200 px-3 py-2"
+                />
+                <select
+                  value={row.dayOfWeek}
+                  onChange={(e) =>
+                    updateRow(index, { dayOfWeek: Number(e.target.value) })
+                  }
+                  className="rounded-xl border border-slate-200 px-3 py-2"
+                >
+                  {DAYS.map((day) => (
+                    <option key={day} value={day}>
+                      {DAY_LABEL[day]}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={row.room}
+                  onChange={(e) => updateRow(index, { room: e.target.value })}
+                  placeholder="Ruangan / lokasi (opsional)"
+                  className="rounded-xl border border-slate-200 px-3 py-2"
+                />
+                <label className="flex items-center gap-2 text-sm text-slate-500">
+                  Mulai
+                  <input
+                    type="time"
+                    value={row.startTime}
+                    onChange={(e) =>
+                      updateRow(index, { startTime: e.target.value })
+                    }
+                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-sm text-slate-500">
+                  Selesai
+                  <input
+                    type="time"
+                    value={row.endTime}
+                    onChange={(e) =>
+                      updateRow(index, { endTime: e.target.value })
+                    }
+                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2"
+                  />
+                </label>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-2">
+              {!editingId && (
+                <button
+                  type="button"
+                  onClick={addRow}
+                  className="rounded-xl border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
+                >
+                  + Tambah baris
+                </button>
+              )}
+              <div className="ml-auto flex gap-2">
                 <button
                   type="button"
                   onClick={resetForm}
@@ -297,13 +365,17 @@ export default function SchedulePage() {
                 >
                   Batal
                 </button>
-              )}
-              <button
-                type="submit"
-                className="rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white"
-              >
-                {editingId ? "Simpan perubahan" : "Simpan jadwal"}
-              </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white"
+                >
+                  {editingId
+                    ? "Simpan perubahan"
+                    : rows.length > 1
+                      ? `Simpan ${rows.length} jadwal`
+                      : "Simpan jadwal"}
+                </button>
+              </div>
             </div>
           </form>
         )}
