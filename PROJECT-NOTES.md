@@ -29,6 +29,7 @@ src/app/dashboard/page.tsx    Tugas + mata kuliah (nav)
 src/app/activities/page.tsx   Kegiatan kemahasiswaan (nav)
 src/lib/supabase.ts           Supabase client + isSupabaseConfigured
 src/lib/types.ts              Tipe & label (Task, Course, Activity)
+src/lib/ics.ts                Ekspor .ics (tugas & kegiatan) tanpa dependency
 supabase/schema.sql           Skema DB + RLS + GRANT (jalankan di SQL Editor)
 ```
 
@@ -66,12 +67,12 @@ Cek kualitas: `npm run lint` lalu `npm run build`.
 - Kegiatan kemahasiswaan: tambah, ubah status, hapus, filter status & kategori
 - Edit tugas & kegiatan (form dipakai ulang: tombol ✎ mengisi form untuk ubah)
 - Catatan & link pada tugas (link tampil sebagai "Buka link"); kegiatan sudah punya catatan & lokasi/link
+- Ekspor `.ics` untuk tugas (dashboard) & kegiatan (activities) — impor ke Google Calendar/HP, alarm H-1 otomatis (VALARM -P1D)
 
 ## Rencana berikutnya (belum dibuat)
 1. Pengingat in-app: banner "H-1 / hari ini" untuk tugas & kegiatan.
-2. Ekspor `.ics` (impor ke Google Calendar/HP agar ada alarm asli).
-3. (Opsional, lebih rumit) Push notification via service worker + cron/edge function.
-4. (Opsional) Pencarian tugas/kegiatan.
+2. (Opsional, lebih rumit) Push notification via service worker + cron/edge function.
+3. (Opsional) Pencarian tugas/kegiatan.
 
 ## Troubleshooting yang pernah muncul
 - "permission denied for table": jalankan

@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { activitiesToEvents, buildIcs, downloadIcs } from "@/lib/ics";
 import {
   Activity,
   ACTIVITY_CATEGORY_LABEL,
@@ -190,6 +191,13 @@ export default function ActivitiesPage() {
     setActivities((items) => items.filter((item) => item.id !== activity.id));
   }
 
+  function exportActivities() {
+    downloadIcs(
+      "kegiatan-kuliah.ics",
+      buildIcs(activitiesToEvents(activities), "Kegiatan Kemahasiswaan"),
+    );
+  }
+
   async function logout() {
     await supabase.auth.signOut();
     router.push("/login");
@@ -250,12 +258,20 @@ export default function ActivitiesPage() {
         <section className="mt-8">
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 className="text-lg font-bold">Daftar kegiatan</h2>
-            <button
-              onClick={() => setShowForm(!showForm)}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              + Tambah kegiatan
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={exportActivities}
+                className="rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
+              >
+                Ekspor .ics
+              </button>
+              <button
+                onClick={() => setShowForm(!showForm)}
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                + Tambah kegiatan
+              </button>
+            </div>
           </div>
 
           {showForm && (
