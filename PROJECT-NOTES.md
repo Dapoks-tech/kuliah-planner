@@ -1,10 +1,7 @@
 # Kuliah Planner — Catatan Proyek (Handoff)
 
-Dokumen ini untuk melanjutkan proyek di sesi/chat berikutnya.
-
 ## Ringkasan
-Website untuk menampung PR, tugas, dan kegiatan kemahasiswaan selama kuliah.
-Fitur: login/registrasi, lupa sandi, daftar tugas (deadline & status), mata kuliah, kegiatan kemahasiswaan.
+Website untuk menampung tugas kuliah, deadline, mata kuliah, kegiatan kemahasiswaan, dan jadwal kuliah mingguan.
 
 ## Tautan
 - Live: https://kuliah-planner-taupe.vercel.app
@@ -13,88 +10,105 @@ Fitur: login/registrasi, lupa sandi, daftar tugas (deadline & status), mata kuli
 - Supabase project: https://xtvzyscqmhnxunqquiyu.supabase.co
 
 ## Tech stack
-- Next.js 16.5 (App Router, Turbopack) + React 19 + TypeScript
+- Next.js 16.5 App Router + React 19 + TypeScript
 - Tailwind CSS v4
-- Supabase (Auth + Postgres, client-side `@supabase/supabase-js`)
-- Hosting: Vercel (auto-deploy dari branch `master`)
-
-Catatan penting: Next 16 punya breaking changes. Baca `node_modules/next/dist/docs/` bila ragu. Tidak memakai middleware/proxy.
+- Supabase Auth + Postgres via `@supabase/supabase-js`
+- Hosting: Vercel, auto-deploy dari branch `master`
+- Tidak memakai middleware/proxy
 
 ## Struktur file kunci
-```
-src/app/page.tsx              Landing page
-src/app/login/page.tsx        Login / daftar / lupa sandi
-src/app/reset-password/page.tsx  Set sandi baru (dari tautan email)
-src/app/dashboard/page.tsx    Tugas + mata kuliah (nav)
-src/app/activities/page.tsx   Kegiatan kemahasiswaan (nav)
-src/app/schedule/page.tsx     Jadwal kuliah mingguan (Senin–Minggu)
-src/lib/supabase.ts           Supabase client + isSupabaseConfigured
-src/lib/types.ts              Tipe & label (Task, Course, Activity)
-src/lib/ics.ts                Ekspor .ics (tugas & kegiatan) tanpa dependency
-supabase/schema.sql           Skema DB + RLS + GRANT (jalankan di SQL Editor)
+```text
+src/app/page.tsx                 Landing page
+src/app/login/page.tsx           Login, daftar, dan lupa sandi
+src/app/reset-password/page.tsx  Set sandi baru dari tautan email
+src/app/dashboard/page.tsx       Tugas, mata kuliah, kalender, pencarian
+src/app/activities/page.tsx      Kegiatan kemahasiswaan dan pencarian
+src/app/schedule/page.tsx        Jadwal kuliah mingguan
+src/lib/supabase.ts              Supabase client
+src/lib/types.ts                 Tipe dan label data
+src/lib/datetime.ts              Helper tanggal dan pencarian
+src/lib/ics.ts                   Ekspor iCalendar tanpa dependency
+supabase/schema.sql              Skema DB, RLS, index, dan grant
 ```
 
 ## Environment variables
-Disimpan di `.env.local` (TIDAK di-commit; sudah di `.gitignore`):
+Disimpan di `.env.local` dan tidak di-commit:
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key, aman di browser)
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-Nilai yang sama juga diisi di Vercel → Settings → Environment Variables.
+Nilai yang sama harus tersedia di Vercel → Settings → Environment Variables.
 
-## Database (Supabase)
-Tabel: `courses`, `tasks`, `activities`, `schedules`. Semua pakai RLS (`auth.uid() = user_id`).
-Pastikan GRANT untuk role `authenticated` sudah dijalankan (lihat bagian Troubleshooting).
+## Database
+Tabel: `courses`, `tasks`, `activities`, `schedules`.
 
-Relasi: `tasks.course_id -> courses.id` ON DELETE SET NULL (hapus mata kuliah membuat tugas jadi "Umum").
-`schedules.course_id -> courses.id` ON DELETE CASCADE (hapus mata kuliah ikut menghapus jadwalnya).
+Semua tabel memakai RLS dengan kepemilikan `auth.uid() = user_id`. Relasi:
+- `tasks.course_id -> courses.id` dengan `ON DELETE SET NULL`
+- `schedules.course_id -> courses.id` dengan `ON DELETE CASCADE`
 
-Setelah menambah fitur jadwal, jalankan ulang `supabase/schema.sql` (aman diulang; memakai `create table if not exists`) atau blok `create table public.schedules ...` + policy + grant di SQL Editor, lalu `notify pgrst, 'reload schema';`.
+Jika schema cache atau permission bermasalah, jalankan ulang `supabase/schema.sql` di Supabase SQL Editor, lalu:
+```sql
+notify pgrst, 'reload schema';
+```
 
-## Menjalankan lokal
+## Fitur selesai
+- Auth: daftar, masuk, keluar, lupa sandi, reset sandi via email
+- Tugas: tambah, edit, ubah status, hapus, filter status, badge deadline
+- Mata kuliah: tambah dan hapus; tugas terkait menjadi `Umum`
+- Kegiatan kemahasiswaan: tambah, edit, ubah status, hapus, filter status dan kategori
+- Catatan, link, lokasi, dan organisasi pada item terkait
+- Ekspor `.ics` untuk tugas dan kegiatan yang belum selesai, termasuk alarm H-1
+- Jadwal kuliah mingguan Senin–Minggu dengan mata kuliah, sesi, hari, jam, ruangan, dan label
+- Form jadwal mendukung banyak baris sekaligus dan lebih dari satu mata kuliah pada hari yang sama
+- Pengingat in-app untuk item terlambat, hari ini, dan besok
+- Ringkasan deadline dan kegiatan mendatang
+- Pencarian client-side pada tugas dan kegiatan
+- Kalender mini dashboard dengan navigasi bulan, sorotan hari ini, dan titik deadline
+
+## Perubahan sesi terbaru
+Commit `173e565` — `fix: improve schedule validation and downloads`:
+- Mengubah atribut root HTML menjadi `lang="id"` di `src/app/layout.tsx`.
+- Menambahkan validasi agar jam selesai jadwal lebih lambat daripada jam mulai di `src/app/schedule/page.tsx`.
+- Mengurutkan state jadwal berdasarkan hari dan jam setelah insert banyak baris.
+- Memperjelas `aria-label` tombol edit dan hapus jadwal dengan nama mata kuliah.
+- Menunda `URL.revokeObjectURL` setelah ekspor `.ics` agar download tidak dibatalkan browser.
+- `npm run lint` berhasil.
+- `npm run build` berhasil.
+- Commit sudah di-push ke `master`; Vercel melakukan auto-deploy.
+
+## Cara menjalankan lokal
 ```powershell
 cd "D:\kuliah planner"
 npm run dev
 ```
-Buka http://localhost:3000
 
-Cek kualitas: `npm run lint` lalu `npm run build`.
+Buka `http://localhost:3000`.
+
+Validasi kualitas:
+```powershell
+npm run lint
+npm run build
+```
 
 ## Deploy
-1. Commit perubahan: `git add -A`, `git commit -m "..."`, `git push`
-2. Vercel auto-deploy dari `master`.
-3. Setelah deploy, uji di URL live.
+```powershell
+git add -A
+git commit -m "..."
+git push origin master
+```
 
-## Fitur selesai
-- Auth: daftar, masuk, keluar, lupa sandi (reset via email)
-- Tugas: tambah, ubah status, hapus, filter status, badge deadline (H-x/Terlambat)
-- Mata kuliah: tambah & hapus (tugas terkait jadi "Umum")
-- Kegiatan kemahasiswaan: tambah, ubah status, hapus, filter status & kategori
-- Edit tugas & kegiatan (form dipakai ulang: tombol ✎ mengisi form untuk ubah)
-- Catatan & link pada tugas (link tampil sebagai "Buka link"); kegiatan sudah punya catatan & lokasi/link
-- ICS: ekspor tugas dari `/dashboard` ke `tugas-kuliah.ics` dan kegiatan dari `/activities` ke `kegiatan-kuliah.ics`; format iCalendar tanpa dependency, kompatibel dengan Google Calendar/HP, alarm H-1 otomatis (`VALARM -P1D`). `src/lib/ics.ts` menangani escape teks, line folding, relasi mata kuliah, lokasi, catatan, dan hanya mengekspor item yang belum selesai.
-- Jadwal kuliah mingguan di `/schedule`: tambah/edit/hapus sesi (matkul, hari, jam mulai–selesai, ruangan, label sesi), grid Senin–Minggu. 1 matkul bisa banyak sesi. Form tambah mendukung banyak baris sekaligus (`+ Tambah baris`, hapus per baris) dan menyimpan semua dalam satu `insert`; edit tetap satu baris. Otomatis berulang tiap minggu sesuai `day_of_week` (bukan event tanggal sekali jalan).
-- Pengingat in-app: banner "Deadline/kegiatan hari ini" & "besok" serta "Terlambat" di `/dashboard` dan `/activities`, hanya untuk item yang belum selesai.
-- Ringkasan dashboard: kartu statistik + daftar "Deadline mendatang"/"Kegiatan mendatang" (5 terdekat) di atas daftar.
-- Pencarian client-side di `/dashboard` dan `/activities` (judul, catatan, mata kuliah/organisasi, lokasi) via `matchesSearch` di `src/lib/datetime.ts`.
-- Kalender mini di `/dashboard`: navigasi bulan, sorotan hari ini, dan titik biru pada tanggal deadline tugas; memakai data tugas yang sudah dimuat tanpa tabel/query database baru.
+Vercel auto-deploy dari `master`.
 
-## Rencana berikutnya (belum dibuat)
-1. (Opsional, lebih rumit) Push notification via service worker + cron/edge function.
-2. (Opsional) Prioritas tugas (rendah/sedang/tinggi) + sorting.
-3. (Opsional) PWA / mode mobile, backup JSON.
+## Rencana berikutnya
+1. Prioritas tugas rendah/sedang/tinggi dan sorting.
+2. PWA atau mode mobile serta backup JSON.
+3. Push notification via service worker + cron/edge function; fitur ini paling rumit dan membutuhkan VAPID keys, tabel subscription, serta scheduler.
 
-## Troubleshooting yang pernah muncul
-- "permission denied for table": jalankan
-  ```sql
-  grant usage on schema public to anon, authenticated;
-  grant select, insert, update, delete on public.courses to authenticated;
-  grant select, insert, update, delete on public.tasks to authenticated;
-  grant select, insert, update, delete on public.activities to authenticated;
-  ```
-- "Could not find the table ... in the schema cache": tabel belum dibuat. Jalankan `supabase/schema.sql` (atau bagian tabel yang kurang) di SQL Editor, lalu `notify pgrst, 'reload schema';`
-- Push Git gagal "Invalid username or token": hapus kredensial lama lewat Git Credential Manager lalu push ulang.
-- Email reset masuk spam / terbatas: atur SMTP sendiri di Supabase → Auth → SMTP.
-- Auth redirect salah: atur Supabase → Authentication → URL Configuration: Site URL = URL Vercel, Redirect URLs = `https://kuliah-planner-taupe.vercel.app/**` dan `http://localhost:3000/**`.
+## Troubleshooting
+- `permission denied for table`: jalankan grant pada `supabase/schema.sql`.
+- `Could not find the table ... in the schema cache`: jalankan schema lalu `notify pgrst, 'reload schema';`.
+- Push Git gagal `Invalid username or token`: hapus kredensial lama melalui Git Credential Manager lalu push ulang.
+- Email reset masuk spam: atur SMTP sendiri di Supabase → Auth → SMTP.
+- Auth redirect salah: atur Site URL dan Redirect URLs di Supabase → Authentication → URL Configuration untuk URL Vercel dan `http://localhost:3000/**`.
 
-## Cara melanjutkan di chat baru
-Tempel isi dokumen ini (atau minta agen membaca `PROJECT-NOTES.md`), lalu sebutkan fitur berikutnya yang ingin dikerjakan.
+## Status sesi
+Catatan ini mencakup seluruh fitur sampai commit `173e565`. Perubahan berikutnya harus ditambahkan di bagian `Perubahan sesi terbaru` dan diuji dengan lint/build sebelum commit.
