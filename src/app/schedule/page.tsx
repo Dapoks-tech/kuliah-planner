@@ -122,6 +122,10 @@ export default function SchedulePage() {
       );
       return;
     }
+    if (rows.some((row) => row.endTime <= row.startTime)) {
+      setMessage("Jam selesai harus lebih lambat dari jam mulai pada setiap baris.");
+      return;
+    }
     if (!userId && !editingId) {
       setMessage("Sesi login belum siap. Muat ulang halaman lalu coba lagi.");
       return;
@@ -158,7 +162,13 @@ export default function SchedulePage() {
         setMessage(`Gagal menambahkan jadwal: ${error.message}`);
         return;
       }
-      if (data) setSchedules((items) => [...items, ...data]);
+      if (data) setSchedules((items) =>
+        [...items, ...data].sort(
+          (a, b) =>
+            a.day_of_week - b.day_of_week ||
+            a.start_time.localeCompare(b.start_time),
+        ),
+      );
     }
     resetForm();
   }
@@ -418,14 +428,14 @@ export default function SchedulePage() {
                           </p>
                           <button
                             onClick={() => startEdit(item)}
-                            aria-label="Edit jadwal"
+                            aria-label={`Edit jadwal ${course?.name ?? "mata kuliah"}`}
                             className="text-slate-300 hover:text-indigo-600"
                           >
                             ✎
                           </button>
                           <button
                             onClick={() => deleteSchedule(item)}
-                            aria-label="Hapus jadwal"
+                            aria-label={`Hapus jadwal ${course?.name ?? "mata kuliah"}`}
                             className="text-slate-300 hover:text-red-500"
                           >
                             ×
