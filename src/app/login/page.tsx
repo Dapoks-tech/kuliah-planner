@@ -23,7 +23,7 @@ export default function LoginPage() {
     setLoading(true);
     setMessage("");
     if (!isSupabaseConfigured) {
-      setMessage("Hubungkan Supabase dulu melalui file .env.local.");
+      setMessage("Hubungkan Supabase  melalui file .env.local.");
       setLoading(false);
       return;
     }
