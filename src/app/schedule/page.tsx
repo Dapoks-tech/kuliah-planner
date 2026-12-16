@@ -151,7 +151,13 @@ export default function SchedulePage() {
       }
       if (data)
         setSchedules((items) =>
-          items.map((item) => (item.id === editingId ? data : item)),
+          items
+            .map((item) => (item.id === editingId ? data : item))
+            .sort(
+              (a, b) =>
+                a.day_of_week - b.day_of_week ||
+                a.start_time.localeCompare(b.start_time),
+            ),
         );
     } else {
       const { data, error } = await supabase
