@@ -65,6 +65,12 @@ notify pgrst, 'reload schema';
 - Kalender mini dashboard dengan navigasi bulan, sorotan hari ini, dan titik deadline
 
 ## Perubahan sesi terbaru
+Commit `567fe5c` — `fix: strengthen password length and signup redirect`:
+- Menaikkan validasi `minLength` sandi dari 6 ke 8 di halaman login dan reset-password.
+- Menambahkan `emailRedirectTo` ke `${window.location.origin}/login` pada `signUp`.
+- `npm run lint` dan `npm run build` berhasil.
+- Penegakan server tetap di Supabase Dashboard: Confirm email aktif, minimum password length 8+, Redirect URLs berisi domain Vercel dan `http://localhost:3000/**`.
+
 Commit `72f6f6e` — `feat: add task priority`:
 - Menambah kolom `tasks.priority` (`low`/`medium`/`high`, default `medium`) di `supabase/schema.sql` (termasuk `alter table ... add column if not exists` untuk DB lama).
 - Menambah pilihan prioritas di form tugas, badge prioritas di daftar, dan opsi urutan "Urut: Prioritas" di dashboard.
