@@ -23,8 +23,11 @@ create table if not exists public.tasks (
   status text not null default 'todo' check (status in ('todo','progress','done')),
   notes text,
   link text,
+  priority text not null default 'medium' check (priority in ('low','medium','high')),
   created_at timestamptz not null default now()
 );
+
+alter table public.tasks add column if not exists priority text not null default 'medium' check (priority in ('low','medium','high'));
 
 alter table public.courses enable row level security;
 alter table public.tasks enable row level security;

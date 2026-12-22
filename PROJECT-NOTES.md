@@ -52,7 +52,7 @@ notify pgrst, 'reload schema';
 
 ## Fitur selesai
 - Auth: daftar, masuk, keluar, lupa sandi, reset sandi via email
-- Tugas: tambah, edit, ubah status, hapus, filter status, badge deadline
+- Tugas: tambah, edit, ubah status, hapus, filter status, badge deadline, prioritas Rendah/Sedang/Tinggi dengan sorting prioritas
 - Mata kuliah: tambah dan hapus; tugas terkait menjadi `Umum`
 - Kegiatan kemahasiswaan: tambah, edit, ubah status, hapus, filter status dan kategori
 - Catatan, link, lokasi, dan organisasi pada item terkait
@@ -65,6 +65,15 @@ notify pgrst, 'reload schema';
 - Kalender mini dashboard dengan navigasi bulan, sorotan hari ini, dan titik deadline
 
 ## Perubahan sesi terbaru
+Perubahan belum di-commit — `feat: add task priority`:
+- Menambah kolom `tasks.priority` (`low`/`medium`/`high`, default `medium`) di `supabase/schema.sql` (termasuk `alter table ... add column if not exists` untuk DB lama).
+- Menambah pilihan prioritas di form tugas, badge prioritas di daftar, dan opsi urutan "Urut: Prioritas" di dashboard.
+- `npm run lint` berhasil. `npm run build` berhasil.
+- Migrasi wajib dijalankan di Supabase SQL Editor sebelum dipakai: `alter table public.tasks add column if not exists priority text not null default 'medium' check (priority in ('low','medium','high'));`
+
+Commit `404d872` — `docs: update handoff notes through 764ec08`:
+- Memperbarui `PROJECT-NOTES.md` sampai commit `764ec08`, sudah di-push ke `master`.
+
 Commit `764ec08` — `fix: sort schedule after editing`:
 - Mengurutkan ulang state jadwal berdasarkan hari dan jam setelah jadwal diedit di `src/app/schedule/page.tsx`.
 - `npm run lint` berhasil.

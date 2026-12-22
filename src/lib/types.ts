@@ -2,6 +2,8 @@ export type TaskStatus = "todo" | "progress" | "done";
 
 export type TaskKind = "pr" | "tugas" | "kuis" | "ujian" | "proyek" | "lainnya";
 
+export type TaskPriority = "low" | "medium" | "high";
+
 export interface Course {
   id: string;
   user_id: string;
@@ -22,8 +24,21 @@ export interface Task {
   status: TaskStatus;
   notes: string | null;
   link: string | null;
+  priority: TaskPriority;
   created_at: string;
 }
+
+export const PRIORITY_LABEL: Record<TaskPriority, string> = {
+  low: "Rendah",
+  medium: "Sedang",
+  high: "Tinggi",
+};
+
+export const PRIORITY_ORDER: Record<TaskPriority, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
 
 export const KIND_LABEL: Record<TaskKind, string> = {
   pr: "PR",
