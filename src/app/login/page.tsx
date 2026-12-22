@@ -41,7 +41,7 @@ export default function LoginPage() {
     }
     const result = mode === "login"
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
+      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/login` } });
     if (result.error) setMessage(result.error.message);
     else if (mode === "signup") setMessage("Akun dibuat. Cek email untuk verifikasi.");
     else router.push("/dashboard");
@@ -61,7 +61,7 @@ export default function LoginPage() {
         <div className="mb-8"><p className="text-indigo-600 font-bold text-sm">KULIAH PLANNER</p><h1 className="text-3xl font-bold text-slate-900 mt-2">{heading}</h1><p className="text-slate-500 mt-2">{mode === "forgot" ? "Masukkan email, kami kirim tautan untuk mengatur sandi baru." : "Kelola tugas kuliah tanpa kehilangan deadline."}</p></div>
         <form onSubmit={submit} className="space-y-4">
           <label className="block text-sm font-medium text-slate-700">Email<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="nama@email.com" /></label>
-          {mode !== "forgot" && <label className="block text-sm font-medium text-slate-700">Password<input required minLength={6} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="Minimal 6 karakter" /></label>}
+          {mode !== "forgot" && <label className="block text-sm font-medium text-slate-700">Password<input required minLength={8} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="Minimal 8 karakter" /></label>}
           {message && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{message}</p>}
           <button disabled={loading} className="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{loading ? "Memproses..." : mode === "login" ? "Masuk" : mode === "signup" ? "Daftar" : "Kirim tautan reset"}</button>
         </form>

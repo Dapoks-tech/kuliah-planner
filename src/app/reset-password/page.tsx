@@ -73,11 +73,11 @@ export default function ResetPasswordPage() {
           <form onSubmit={submit} className="space-y-4">
             <label className="block text-sm font-medium text-slate-700">
               Sandi baru
-              <input required minLength={6} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="Minimal 6 karakter" />
+              <input required minLength={8} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="Minimal 8 karakter" />
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Ulangi sandi baru
-              <input required minLength={6} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="Ulangi sandi" />
+              <input required minLength={8} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500" placeholder="Ulangi sandi" />
             </label>
             {message && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{message}</p>}
             <button disabled={loading} className="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
