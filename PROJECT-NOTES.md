@@ -65,6 +65,16 @@ notify pgrst, 'reload schema';
 - Kalender mini dashboard dengan navigasi bulan, sorotan hari ini, dan titik deadline
 
 ## Perubahan sesi terbaru
+Commit `764ec08` — `fix: sort schedule after editing`:
+- Mengurutkan ulang state jadwal berdasarkan hari dan jam setelah jadwal diedit di `src/app/schedule/page.tsx`.
+- `npm run lint` berhasil.
+- `npm run build` berhasil.
+- Commit sudah di-push ke `master`; Vercel melakukan auto-deploy.
+
+Commit `f7b775f` — `chore: tweak supabase config message on login`:
+- Memperbarui pesan konfigurasi Supabase pada halaman login di `src/app/login/page.tsx`.
+- Commit dibuat lokal, tetapi belum di-push sebelum commit `764ec08`.
+
 Commit `173e565` — `fix: improve schedule validation and downloads`:
 - Mengubah atribut root HTML menjadi `lang="id"` di `src/app/layout.tsx`.
 - Menambahkan validasi agar jam selesai jadwal lebih lambat daripada jam mulai di `src/app/schedule/page.tsx`.
@@ -111,4 +121,4 @@ Vercel auto-deploy dari `master`.
 - Auth redirect salah: atur Site URL dan Redirect URLs di Supabase → Authentication → URL Configuration untuk URL Vercel dan `http://localhost:3000/**`.
 
 ## Status sesi
-Catatan ini mencakup seluruh fitur sampai commit `173e565`. Perubahan berikutnya harus ditambahkan di bagian `Perubahan sesi terbaru` dan diuji dengan lint/build sebelum commit.
+Catatan ini mencakup seluruh fitur sampai commit `764ec08`. Perubahan berikutnya harus ditambahkan di bagian `Perubahan sesi terbaru` dan diuji dengan lint/build sebelum commit.
