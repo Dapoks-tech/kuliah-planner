@@ -65,7 +65,7 @@ notify pgrst, 'reload schema';
 - Kalender mini dashboard dengan navigasi bulan, sorotan hari ini, dan titik deadline
 
 ## Perubahan sesi terbaru
-Perubahan belum di-commit — `feat: add task priority`:
+Commit `72f6f6e` — `feat: add task priority`:
 - Menambah kolom `tasks.priority` (`low`/`medium`/`high`, default `medium`) di `supabase/schema.sql` (termasuk `alter table ... add column if not exists` untuk DB lama).
 - Menambah pilihan prioritas di form tugas, badge prioritas di daftar, dan opsi urutan "Urut: Prioritas" di dashboard.
 - `npm run lint` berhasil. `npm run build` berhasil.
